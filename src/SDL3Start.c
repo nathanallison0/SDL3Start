@@ -1,5 +1,4 @@
 #include "../include/SDL3Start.h"
-
 SDL_Window *window = NULL;
 SDL_Renderer *renderer = NULL;
 SDL_Texture *window_write_texture;
@@ -7,6 +6,10 @@ rgba pixel_array[WINDOW_HEIGHT][WINDOW_WIDTH];
 
 void initialize_array_window(void) {
     window_write_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, WINDOW_WIDTH, WINDOW_HEIGHT);
+}
+
+void clear_array_window(Uint8 value) {
+    SDL_memset(pixel_array, value, sizeof(pixel_array));
 }
 
 int initialize_window(SDL_InitFlags flags, char *window_title) {

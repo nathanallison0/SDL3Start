@@ -51,13 +51,14 @@ typedef struct rgba {
 #define A_WHITE (rgba) {255, 255, 255}
 #define A_RED (rgba) {255, 0, 0}
 
+extern SDL_Window *window;
+extern SDL_Renderer *renderer;
+
 void initialize_array_window(void);
 
 int initialize_window(SDL_InitFlags flags, char *window_title);
 
-void clear_array_window(Uint8 value) {
-    SDL_memset(pixel_array, value, sizeof(pixel_array));
-}
+void clear_array_window(Uint8 value);
 
 void present_array_window(void);
 
