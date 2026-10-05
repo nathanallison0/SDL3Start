@@ -1,24 +1,40 @@
 #include "../include/SDL3Start.h"
+#include <stdlib.h>
+
 SDL_Window *window = NULL;
 SDL_Renderer *renderer = NULL;
 SDL_Texture *window_write_texture;
-rgba pixel_array[WINDOW_HEIGHT][WINDOW_WIDTH];
+rgba *pixel_array;
+
+int window_width;
+int window_height;
 
 void initialize_array_window(void) {
-    window_write_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, WINDOW_WIDTH, WINDOW_HEIGHT);
+    window_write_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, window_width, window_height);
+    if (!window_write_texture) {
+        fprintf(stderr, "Could not create window write texture for transfer rendering: %s\n", SDL_GetError());
+    }
+
+    pixel_array = malloc(sizeof(*pixel_array) * window_width * window_height);
+    if (!pixel_array) {
+        fprintf(stderr, "Could not create pixel array for transfer rendering\n");
+    }
 }
 
 void clear_array_window(Uint8 value) {
-    SDL_memset(pixel_array, value, sizeof(pixel_array));
+    SDL_memset(pixel_array, value, sizeof(*pixel_array) * window_width * window_height);
 }
 
-int initialize_window(SDL_InitFlags flags, char *window_title) {
+int initialize_window(SDL_InitFlags flags, const char *window_title, int width, int height) {
+    window_width = width;
+    window_height = height;
+
     if (!SDL_Init(flags)) {
         fprintf(stderr, "Error initializing SDL.\n");
         return FALSE;
     }
 
-    if (!SDL_CreateWindowAndRenderer(window_title, WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_HIGH_PIXEL_DENSITY, &window, &renderer)) {
+    if (!SDL_CreateWindowAndRenderer(window_title, window_width, window_height, SDL_WINDOW_HIGH_PIXEL_DENSITY, &window, &renderer)) {
         fprintf(stderr, "Error creating SDL Window.\n");
         return FALSE;
     }
@@ -33,13 +49,18 @@ void present_array_window(void) {
     void *pixels;
     SDL_LockTexture(window_write_texture, NULL, &pixels, &pitch);
 
-    for (size_t y = 0; y < WINDOW_HEIGHT; y++) {
-        SDL_memcpy(&((Uint8 *) pixels)[y * pitch], &pixel_array[y], WINDOW_WIDTH * sizeof(rgba));
+    for (size_t y = 0; y < window_height; y++) {
+        SDL_memcpy(&((Uint8 *) pixels)[y * pitch], &pixel_array[y * window_width], window_width * sizeof(rgba));
     }
 
     SDL_UnlockTexture(window_write_texture);
 
     SDL_RenderTexture(renderer, window_write_texture, NULL, NULL);
+}
+
+void present_window(void) {
+    present_array_window();
+    SDL_RenderPresent(renderer);
 }
 
 void destroy_array_window(void) {
@@ -91,20 +112,12 @@ void clear_renderer(void) {
 }
 
 void set_pixel(int x, int y, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
-    #if REVERSE_Y
-    y = WINDOW_HEIGHT - y - 1;
-    #endif
-    // if (a == 255) {
-        // pixel_array[y][x].r = r;
-        // pixel_array[y][x].g = g;
-        // pixel_array[y][x].b = b;
-    // } else {
-        float dec_a = a / 255.0f;
-        pixel_array[y][x].r = (dec_a * r) + ((1 - dec_a) * pixel_array[y][x].r);
-        pixel_array[y][x].g = (dec_a * g) + ((1 - dec_a) * pixel_array[y][x].g);
-        pixel_array[y][x].b = (dec_a * b) + ((1 - dec_a) * pixel_array[y][x].b);
-    // }
-    pixel_array[y][x].a = 255;
+    float dec_a = a / 255.0f;
+    rgba *pixel = pixel_array + (y * window_width) + x;
+    pixel->r = (dec_a * r) + ((1 - dec_a) * pixel->r);
+    pixel->g = (dec_a * g) + ((1 - dec_a) * pixel->g);
+    pixel->b = (dec_a * b) + ((1 - dec_a) * pixel->b);
+    pixel->a = 255;
 }
 
 void set_pixel_rgb(int x, int y, rgb color) {
@@ -116,15 +129,15 @@ void set_pixel_rgba(int x, int y, rgba color) {
 }
 
 void draw_col_frgb(int x, float y, float height, rgb color) {
-    int end_y = min(roundf(y + height), WINDOW_HEIGHT);
+    int end_y = min(roundf(y + height), window_height);
     for (int row = max(0, roundf(y)); row < end_y; row++) {
         set_pixel_rgb(x, row, color);
     }
 }
 
 void draw_rect_to(int x, int y, int end_x, int end_y, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
-    end_x = min(end_x, WINDOW_WIDTH);
-    end_y = min(end_y, WINDOW_HEIGHT);
+    end_x = min(end_x, window_width);
+    end_y = min(end_y, window_height);
     for (int row = max(y, 0); row < end_y; row++) {
         for (int col = max(x, 0); col < end_x; col++) {
             set_pixel(col, row, r, g, b, a);
@@ -153,21 +166,21 @@ void draw_rect_frgb(float x, float y, float width, float height, rgb color) {
 }
 
 void draw_outline_to(int x, int y, int end_x, int end_y, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
-    end_x = min(end_x, WINDOW_WIDTH - 1);
-    end_y = min(end_y, WINDOW_HEIGHT - 1);
+    end_x = min(end_x, window_width - 1);
+    end_y = min(end_y, window_height - 1);
     for (int border_row = max(y, 0); border_row < end_y; border_row++) {
-        if (0 <= x && x < WINDOW_WIDTH)
+        if (0 <= x && x < window_width)
             set_pixel(x, border_row, r, g, b, a);
         
-        if (0 <= end_x - 1 && end_x - 1 < WINDOW_WIDTH)
+        if (0 <= end_x - 1 && end_x - 1 < window_width)
             set_pixel(end_x - 1, border_row, r, g, b, a);
     }
 
     for (int border_col = max(x + 1, 0); border_col < end_x - 1; border_col++) {
-        if (0 <= y && y < WINDOW_HEIGHT)
+        if (0 <= y && y < window_height)
             set_pixel(border_col, y, r, g, b, a);
         
-        if (0 <= end_y - 1 && end_y - 1 < WINDOW_HEIGHT)
+        if (0 <= end_y - 1 && end_y - 1 < window_height)
             set_pixel(border_col, end_y - 1, r, g, b, a);
     }
 }

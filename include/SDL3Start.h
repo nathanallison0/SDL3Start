@@ -4,18 +4,6 @@
 #ifndef SDLStart_h
 #define SDLStart_h
 
-#ifndef WINDOW_WIDTH
-#define WINDOW_WIDTH 500
-#endif
-
-#ifndef WINDOW_HEIGHT
-#define WINDOW_HEIGHT 500
-#endif
-
-#ifndef FRAME_TARGET_TIME
-#define FRAME_TARGET_TIME 60
-#endif
-
 #include <stdio.h>
 #include <SDL3/SDL.h>
 
@@ -47,22 +35,23 @@ typedef struct rgba {
 #define C_GREEN (rgb) {0, 255, 0}
 #define C_ORANGE (rgb) {255, 127, 0}
 
-#define A_BLACK (rgba) {0, 0, 0}
-#define A_WHITE (rgba) {255, 255, 255}
-#define A_RED (rgba) {255, 0, 0}
+#define A_BLACK (rgb) {0, 0, 0, 255}
+#define A_WHITE (rgb) {255, 255, 255, 255}
+#define A_YELLOW (rgb) {255, 255, 0, 255}
+#define A_RED (rgb) {255, 0, 0, 255}
+#define A_PURPLE (rgb) {255, 0, 255, 255}
+#define A_BLUE (rgb) {0, 0, 255, 255}
+#define A_GREEN (rgb) {0, 255, 0, 255}
+#define A_ORANGE (rgb) {255, 127, 0, 255}
 
 extern SDL_Window *window;
 extern SDL_Renderer *renderer;
 
-void initialize_array_window(void);
-
-int initialize_window(SDL_InitFlags flags, char *window_title);
+int initialize_window(SDL_InitFlags flags, const char *window_title, int window_width, int window_height);
 
 void clear_array_window(Uint8 value);
 
-void present_array_window(void);
-
-void destroy_array_window(void);
+void present_window(void);
 
 void destroy_window(void);
 
