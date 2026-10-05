@@ -35,14 +35,14 @@ typedef struct rgba {
 #define C_GREEN (rgb) {0, 255, 0}
 #define C_ORANGE (rgb) {255, 127, 0}
 
-#define A_BLACK (rgb) {0, 0, 0, 255}
-#define A_WHITE (rgb) {255, 255, 255, 255}
-#define A_YELLOW (rgb) {255, 255, 0, 255}
-#define A_RED (rgb) {255, 0, 0, 255}
-#define A_PURPLE (rgb) {255, 0, 255, 255}
-#define A_BLUE (rgb) {0, 0, 255, 255}
-#define A_GREEN (rgb) {0, 255, 0, 255}
-#define A_ORANGE (rgb) {255, 127, 0, 255}
+#define A_BLACK (rgba) {0, 0, 0, 255}
+#define A_WHITE (rgba) {255, 255, 255, 255}
+#define A_YELLOW (rgba) {255, 255, 0, 255}
+#define A_RED (rgba) {255, 0, 0, 255}
+#define A_PURPLE (rgba) {255, 0, 255, 255}
+#define A_BLUE (rgba) {0, 0, 255, 255}
+#define A_GREEN (rgba) {0, 255, 0, 255}
+#define A_ORANGE (rgba) {255, 127, 0, 255}
 
 extern SDL_Window *window;
 extern SDL_Renderer *renderer;
