@@ -15,6 +15,8 @@ void initialize_array_window(void) {
         fprintf(stderr, "Could not create window write texture for transfer rendering: %s\n", SDL_GetError());
     }
 
+    SDL_SetTextureScaleMode(window_write_texture, SDL_SCALEMODE_NEAREST);
+
     pixel_array = malloc(sizeof(*pixel_array) * window_width * window_height);
     if (!pixel_array) {
         fprintf(stderr, "Could not create pixel array for transfer rendering\n");
@@ -65,6 +67,7 @@ void present_window(void) {
 
 void destroy_array_window(void) {
     SDL_DestroyTexture(window_write_texture);
+    free(pixel_array);
 }
 
 void destroy_window(void) {
