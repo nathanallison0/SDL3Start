@@ -1,30 +1,83 @@
-#include "../include/SDL3Start.h"
+#include <SDL3Start.h>
 #include <stdlib.h>
 
 SDL_Window *window = NULL;
 SDL_Renderer *renderer = NULL;
 SDL_Texture *window_write_texture;
-rgba *pixel_array;
+rgba *pixel_array = NULL;
 
 int window_width;
 int window_height;
 
-void initialize_array_window(void) {
-    window_write_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, window_width, window_height);
+bool resize_array_window(int width, int height) {
+    rgba *new_array = realloc(pixel_array, sizeof(*pixel_array) * width * height);
+    if (!new_array) {
+        fprintf(stderr, "Could not create pixel array for transfer rendering\n");
+        return false;
+    }
+
+    pixel_array = new_array;
+    
+    return true;
+}
+
+SDL_Texture *create_sdl_write_texture(int width, int height) {
+    SDL_Texture *tex = SDL_CreateTexture(
+        renderer,
+        SDL_PIXELFORMAT_RGBA32,
+        SDL_TEXTUREACCESS_STREAMING,
+        width, height
+    );
+    SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+    return tex;
+}
+
+bool initialize_array_window(void) {
+    window_write_texture = create_sdl_write_texture(window_width, window_height);
     if (!window_write_texture) {
         fprintf(stderr, "Could not create window write texture for transfer rendering: %s\n", SDL_GetError());
+        return false;
     }
 
-    SDL_SetTextureScaleMode(window_write_texture, SDL_SCALEMODE_NEAREST);
-
-    pixel_array = malloc(sizeof(*pixel_array) * window_width * window_height);
-    if (!pixel_array) {
-        fprintf(stderr, "Could not create pixel array for transfer rendering\n");
+    if (!resize_array_window(window_width, window_height)) {
+        fprintf(stderr, "Could not create texture array for render buffer\n");
+        return false;
     }
+
+    return true;
 }
 
 void clear_array_window(Uint8 value) {
     SDL_memset(pixel_array, value, sizeof(*pixel_array) * window_width * window_height);
+}
+
+bool resize_window(void) {
+    int new_width, new_height;
+    get_window_size(&new_width, &new_height);
+
+    // Don't resize in case this call was made mistakenly without any window resize
+    if (new_width == window_width && new_height == window_height) {
+        return true;
+    }
+
+    SDL_Texture *new_tex = create_sdl_write_texture(new_width, new_height);
+    if (!new_tex) {
+        fprintf(stderr, "could not create new SDL_Texture for window writing\n");
+        return false;
+    }
+
+    if (!resize_array_window(new_width, new_height)) {
+        fprintf(stderr, "could not resize pixel buffer\n");
+        SDL_DestroyTexture(new_tex);
+        return false;
+    }
+
+    SDL_DestroyTexture(window_write_texture);
+    window_write_texture = new_tex;
+    window_width = new_width;
+    window_height = new_height;
+
+    return true;
 }
 
 int initialize_window(SDL_InitFlags flags, const char *window_title, int width, int height) {
@@ -33,17 +86,15 @@ int initialize_window(SDL_InitFlags flags, const char *window_title, int width, 
 
     if (!SDL_Init(flags)) {
         fprintf(stderr, "Error initializing SDL.\n");
-        return FALSE;
+        return false;
     }
 
     if (!SDL_CreateWindowAndRenderer(window_title, window_width, window_height, SDL_WINDOW_HIGH_PIXEL_DENSITY, &window, &renderer)) {
         fprintf(stderr, "Error creating SDL Window.\n");
-        return FALSE;
+        return false;
     }
 
-    initialize_array_window();
-
-    return TRUE;
+    return initialize_array_window();
 }
 
 void present_array_window(void) {
@@ -75,6 +126,14 @@ void destroy_window(void) {
     SDL_DestroyWindow(window);
     SDL_Quit();
     destroy_array_window();
+}
+
+bool set_window_resizable(bool resizeable) {
+    return SDL_SetWindowResizable(window, resizeable);
+}
+
+void get_window_size(int *width, int *height) {
+    SDL_GetWindowSizeInPixels(window, width, height);
 }
 
 int max(int val1, int val2) {

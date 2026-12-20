@@ -55,6 +55,12 @@ void present_window(void);
 
 void destroy_window(void);
 
+bool set_window_resizable(bool resizeable);
+
+bool resize_window(void);
+
+void get_window_size(int *width, int *height);
+
 // Utilities
 int max(int val1, int val2);
 
